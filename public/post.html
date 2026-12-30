@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おハガキを出す｜愛すべき誤答さん</title>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbdde5'/%3E%3Cpath d='M16 6 27 26H5Z' fill='none' stroke='%23c9241b' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/fonts/maru/500.css">
+<link rel="stylesheet" href="/fonts/maru/700.css">
+<link rel="stylesheet" href="/fonts/yusei/400.css">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/post.js"></script>
+</head>
+<body>
+<main class="band"><div class="in narrow">
+  <a href="/">← みんなのおハガキへ</a>
+  <form id="form" novalidate>
+    <h1>おハガキを出す</h1>
+    <div class="hagaki">
+      <div class="field">
+        <span class="label">答案の写真</span>
+        <input type="file" id="photo" accept="image/*">
+        <label class="drop" for="photo" id="drop">写真をえらぶ・撮る<span class="hint">誤答のところが大きく写っていると最高です</span></label>
+        <div id="editor" class="field" hidden>
+          <canvas id="canvas" role="img" aria-label="えらんだ答案の写真"></canvas>
+          <p class="hint" id="editHint" aria-live="polite">誤答のところだけに切り抜くのがおすすめです。名前・学校名・先生の名前が残っていたら、「名前をかくす」で塗りつぶしてください。</p>
+          <div class="row">
+            <button type="button" id="crop" aria-pressed="false">誤答だけ切り抜く</button>
+            <button type="button" id="hide" aria-pressed="false">名前をかくす</button>
+            <button type="button" id="undo" disabled>ひとつ戻す</button>
+            <label class="btn" for="photo">写真をかえる</label>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="tsukkomi">愛あるツッコミをひとこと</label>
+        <input type="text" id="tsukkomi" maxlength="60" autocomplete="off" placeholder="理科のテストに、季節が来ちゃった！">
+        <span class="hint">60文字まで。「なんでやねん」の奥に「すごいやん」をひとさじ。</span>
+      </div>
+      <div class="field">
+        <label for="grade">学年</label>
+        <select id="grade"><option value="">えらんでください</option></select>
+      </div>
+      <div class="field">
+        <label for="nickname">ペンネーム</label>
+        <div class="row">
+          <input type="text" id="nickname" maxlength="20" autocomplete="off" placeholder="消しゴムのカド">
+          <button type="button" id="omakase">おまかせで命名</button>
+        </div>
+        <span class="hint">20文字まで。本名はナシで、はがき職人になりきってどうぞ。</span>
+      </div>
+      <label class="check"><input type="checkbox" id="consent"><span>わが子（または本人の了解をもらった子）の答案で、名前や学校名は写っていません。サイトで公開されることに、子どもも私もOKです。</span></label>
+      <label class="check"><input type="checkbox" id="reuse"><span><b>講演会や書籍でも紹介OK（任意）</b><br>写真・ツッコミ・学年・ペンネームを、「愛すべき誤答さん」の講演会・ワークショップや、書籍（電子書籍を含む）で使うことに、子どもも私も同意します。チェックなしでも投稿できます。<br><span class="hint">あとから取り下げた場合、それ以降の講演や新しく作る本には使いません。すでに印刷・配信された本からは消せません。</span></span></label>
+      <p class="error" id="error" role="alert"></p>
+      <button class="main" id="send">投函する</button>
+    </div>
+  </form>
+  <section class="hagaki" id="done" tabindex="-1" hidden>
+    <div class="stamp" aria-hidden="true">受け<br>取り</div>
+    <h1>投函しました！</h1>
+    <p>管理人が確認したら、みんなの広場に掲載されます。楽しみにお待ちください。</p>
+    <div class="field">
+      <span class="label">取り下げ用リンク</span>
+      <p>あとで消したくなったときに使います。この画面でしか表示されないので、保存しておいてください。</p>
+      <div class="link" id="link"></div>
+      <div class="row"><button type="button" id="copy">リンクをコピー</button></div>
+    </div>
+    <div class="row"><a class="btn main" href="/post">もう1通出す</a><a class="btn" href="/">みんなのおハガキへ</a></div>
+  </section>
+</div></main>
+</body>
+</html>

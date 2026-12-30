@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>愛すべき誤答さん</title>
+<meta name="description" content="わが子の誤答を、愛あるツッコミと一緒に。おハガキ感覚で送れる投稿広場です。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbdde5'/%3E%3Cpath d='M16 6 27 26H5Z' fill='none' stroke='%23c9241b' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/fonts/maru/500.css">
+<link rel="stylesheet" href="/fonts/maru/700.css">
+<link rel="stylesheet" href="/fonts/yusei/400.css">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/home.js"></script>
+</head>
+<body>
+<header class="band hero"><div class="in">
+  <div>
+    <h1>愛すべき誤答さん</h1>
+    <p>わが子の誤答に、愛あるツッコミをひとこと。叱る前に「どこからその発想が来た？」と面白がる、投稿広場です。</p>
+  </div>
+  <a class="btn main" href="/post">おハガキを出す</a>
+</div></header>
+<main class="band flush"><div class="in">
+  <div class="bar">
+    <h2>届いたおハガキ</h2>
+    <select id="grade" aria-label="学年でしぼりこむ"><option value="">すべての学年</option></select>
+  </div>
+  <div class="wall" id="wall"></div>
+  <div class="empty" id="empty" hidden>
+    <h2 id="emptyTitle"></h2>
+    <p id="emptyText"></p>
+    <a class="btn" href="/post">おハガキを出す</a>
+  </div>
+  <p class="error" id="error" role="alert"></p>
+  <div class="more"><button id="more" hidden>もっと読む</button></div>
+</div></main>
+<footer class="band"><div class="in">投稿は、管理人が確認してから掲載しています。</div></footer>
+<dialog id="zoom" aria-label="答案の写真"><img alt=""><form method="dialog"><button>とじる</button></form></dialog>
+</body>
+</html>

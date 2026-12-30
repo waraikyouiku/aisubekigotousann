@@ -1,0 +1,20 @@
+{
+  "name": "aisubekigotousann",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/yusei-magic": "^6.0.1",
+    "@fontsource/zen-maru-gothic": "^6.0.1",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6"
+  }
+}

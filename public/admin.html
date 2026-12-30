@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管理画面｜愛すべき誤答さん</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbdde5'/%3E%3Cpath d='M16 6 27 26H5Z' fill='none' stroke='%23c9241b' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/fonts/maru/500.css">
+<link rel="stylesheet" href="/fonts/maru/700.css">
+<link rel="stylesheet" href="/fonts/yusei/400.css">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/admin.js"></script>
+</head>
+<body>
+<main class="band"><div class="in">
+  <form id="login" class="hagaki narrow" hidden>
+    <h1>管理画面</h1>
+    <div class="field"><label for="password">パスワード</label><input type="password" id="password" autocomplete="current-password"></div>
+    <div class="row"><button class="main">ログイン</button></div>
+  </form>
+  <p class="error" id="error" role="alert"></p>
+  <section id="panel" hidden>
+    <div class="bar"><h1>管理画面</h1><button id="logout">ログアウト</button></div>
+    <div class="bar"><div class="row tabs">
+      <button id="tab0" aria-pressed="true">確認待ち</button><button id="tab1" aria-pressed="false">掲載中</button><button id="tab2" aria-pressed="false">講演・書籍OK</button>
+    </div></div>
+    <p id="none" hidden>ここには何もありません。</p>
+    <div class="wall" id="wall"></div>
+  </section>
+</div></main>
+</body>
+</html>
