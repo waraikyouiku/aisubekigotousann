@@ -67,7 +67,7 @@ async function pick(file) {
   $('drop').hidden = true;
   $('editor').hidden = false;
 }
-$('photo').onchange = e => { pick(e.target.files[0]); e.target.value = ''; };
+for (const id of ['camera', 'photo']) $(id).onchange = e => { pick(e.target.files[0]); e.target.value = ''; };
 $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
 $('drop').ondragleave = () => $('drop').classList.remove('over');
 $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); pick(e.dataTransfer.files[0]); };

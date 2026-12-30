@@ -21,7 +21,13 @@
       <div class="field">
         <span class="label">答案の写真</span>
         <input type="file" id="photo" accept="image/*">
-        <label class="drop" for="photo" id="drop">写真をえらぶ・撮る<span class="hint">誤答のところが大きく写っていると最高です</span></label>
+        <!-- Android 14以降のChromeは、ふつうの写真選択にカメラを出さない。captureつきの入口を別に用意する -->
+        <input type="file" id="camera" accept="image/*" capture="environment">
+        <div class="drop" id="drop">
+          <label class="btn main touch" for="camera">カメラで撮る</label>
+          <label class="btn" for="photo">写真をえらぶ</label>
+          <span class="hint">誤答のところが大きく写っていると最高です</span>
+        </div>
         <div id="editor" class="field" hidden>
           <canvas id="canvas" role="img" aria-label="えらんだ答案の写真"></canvas>
           <p class="hint" id="editHint" aria-live="polite">誤答のところだけに切り抜くのがおすすめです。名前・学校名・先生の名前が残っていたら、「名前をかくす」で塗りつぶしてください。</p>
@@ -29,6 +35,7 @@
             <button type="button" id="crop" aria-pressed="false">誤答だけ切り抜く</button>
             <button type="button" id="hide" aria-pressed="false">名前をかくす</button>
             <button type="button" id="undo" disabled>ひとつ戻す</button>
+            <label class="btn touch" for="camera">撮りなおす</label>
             <label class="btn" for="photo">写真をかえる</label>
           </div>
         </div>

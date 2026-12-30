@@ -54,10 +54,10 @@ dialog form{display:flex;justify-content:center;padding:10px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .row input{flex:1 1 220px;width:auto}
 #tsukkomi{font-family:'Yusei Magic',sans-serif;font-size:20px;color:var(--red)}
-.drop{display:grid;place-items:center;text-align:center;gap:4px;min-height:190px;padding:20px;border:3px dashed var(--ink);border-radius:8px;cursor:pointer;font-weight:700;font-size:18px}
+.drop{display:grid;place-content:center;justify-items:stretch;text-align:center;gap:12px;min-height:190px;padding:20px;border:3px dashed var(--ink);border-radius:8px}
 .drop.over{background:var(--tint)}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-input[type=file]:focus-visible+.drop{outline:3px solid var(--focus);outline-offset:3px}
+#camera:focus-visible~* [for=camera],#photo:focus-visible~* [for=photo]{outline:3px solid var(--focus);outline-offset:3px}
 canvas{width:100%;height:auto;display:block;background:#f4f0e9}
 canvas.editing{touch-action:none;cursor:crosshair;outline:3px solid var(--red)}
 .check{display:flex;gap:12px;align-items:flex-start}
@@ -70,3 +70,5 @@ canvas.editing{touch-action:none;cursor:crosshair;outline:3px solid var(--red)}
 .flush{padding-top:0}
 .tabs [aria-pressed=true],#crop[aria-pressed=true],#hide[aria-pressed=true]{background:var(--ink);color:#fff}
 @media(max-width:400px){.card{padding-inline:10px}.reactions{gap:6px}.reactions button{padding-inline:2px;font-size:13px;gap:3px}.reactions .mark{font-size:16px}}
+/* タッチ画面のない機器では、カメラの入口もただのファイル選択になるので隠す */
+@media not all and (any-pointer:coarse){.touch,#camera{display:none}}
