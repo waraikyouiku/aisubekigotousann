@@ -1,7 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 32">
-<g stroke-width="1.400" stroke-linejoin="round">
-<g fill="#5bb8e8" stroke="#22688f"><path d="M26 7V5.500a2.500 2.500 0 0 1 5 0V7" fill="none"/><path d="M20.500 28V13a7 7 0 0 1 7-7h3a7 7 0 0 1 7 7v15a1.500 1.500 0 0 1-1.500 1.500H22A1.500 1.500 0 0 1 20.500 28Z"/><path d="M20.500 13a7 7 0 0 1 7-7h3a7 7 0 0 1 7 7v7.500q-8.500 4-17 0Z" fill="#7fcdf3"/></g>
-<g fill="#d93a3a" stroke="#8f1d22"><path d="M9 7V5.500a2.500 2.500 0 0 1 5 0V7" fill="none"/><path d="M2.500 28V13a7 7 0 0 1 7-7h4a7 7 0 0 1 7 7v15a1.500 1.500 0 0 1-1.500 1.500H4A1.500 1.500 0 0 1 2.500 28Z"/><path d="M2.500 13a7 7 0 0 1 7-7h4a7 7 0 0 1 7 7v7.500q-9 4-18 0Z" fill="#ee5a55"/></g>
-</g>
-<g fill="#ffd95a"><rect x="9.700" y="20.500" width="3.600" height="4.500" rx="1"/><rect x="27.200" y="20.500" width="3.600" height="4.500" rx="1"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 32">
+<g transform="translate(0)" stroke="#8f1d22" stroke-width="1.300" stroke-linejoin="round">
+<path d="M4 11Q.8 14 1.400 25M18 11q3.200 3 2.600 14" fill="none" stroke-width="2.400" stroke-linecap="round"/>
+<path d="M8.500 4.500V3.200q0-1.400 2.500-1.400t2.500 1.400v1.300" fill="none"/>
+<rect x="3" y="14" width="16" height="16" rx="1.800" fill="#b8262b"/>
+<path d="M3 10.500Q3 4 9 4h4q6 0 6 6.500V24q0 2.500-2.500 2.500h-11Q3 26.500 3 24Z" fill="#e8453f"/>
+<path d="M5.200 11q0-4.800 4.300-4.800h3q4.300 0 4.300 4.800v12q0 1.300-1.300 1.300h-9Q5.200 24.300 5.200 23Z" fill="none" stroke="#ffc9c0" stroke-width=".8" stroke-dasharray="1.500 1"/>
+<path d="M3.300 11.500h15.400" stroke-width="1"/>
+<rect x="9" y="23.500" width="4" height="5" rx="1" fill="#ffd95a" stroke-width=".9"/></g>
+<g transform="translate(23)" stroke="#22688f" stroke-width="1.300" stroke-linejoin="round">
+<path d="M4 11Q.8 14 1.400 25M18 11q3.200 3 2.600 14" fill="none" stroke-width="2.400" stroke-linecap="round"/>
+<path d="M8.500 4.500V3.200q0-1.400 2.500-1.400t2.500 1.400v1.300" fill="none"/>
+<rect x="3" y="14" width="16" height="16" rx="1.800" fill="#3591c4"/>
+<path d="M3 10.500Q3 4 9 4h4q6 0 6 6.500V24q0 2.500-2.500 2.500h-11Q3 26.500 3 24Z" fill="#6cc3ee"/>
+<path d="M5.200 11q0-4.800 4.300-4.800h3q4.300 0 4.300 4.800v12q0 1.300-1.300 1.300h-9Q5.200 24.300 5.200 23Z" fill="none" stroke="#e6f7ff" stroke-width=".8" stroke-dasharray="1.500 1"/>
+<path d="M3.300 11.500h15.400" stroke-width="1"/>
+<rect x="9" y="23.500" width="4" height="5" rx="1" fill="#ffd95a" stroke-width=".9"/></g>
 </svg>
