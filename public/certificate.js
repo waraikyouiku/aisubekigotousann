@@ -2,6 +2,7 @@
 const W = 1684, H = 1190;
 const INK = '#26211b', RED = '#c9241b', ROSE = '#c43c63', PALE = '#fbdde5', BERRY = '#5b2b3b';
 const HAND = '"Yusei Magic"', MARU = '"Zen Maru Gothic"';
+export const TITLE = '笑い教育家', ISSUER = 'ピン芸人かける';
 const TEXT = ['ご家庭から生まれたこの誤答は、たいへん愛すべきものであり、', '読む人を笑顔にしました。よって、ここに認定します。', 'なお、正解は急ぎません。'];
 
 // ことばの途中で切れないように、max の幅で行に分ける
@@ -58,7 +59,7 @@ export async function makeCertificate(post, date = new Date()) {
   const ctx = canvas.getContext('2d');
   const day = date.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
   const name = `${post.nickname} 殿`, quote = `「${post.tsukkomi}」`;
-  const all = `愛すべき誤答さん認定証第通の学年${post.grade}0123456789${day}${name}${quote}${TEXT.join('')}`;
+  const all = `愛すべき誤答さん認定証第通の学年${post.grade}0123456789${day}${name}${quote}${TEXT.join('')}${TITLE}${ISSUER}`;
   // 日本語フォントは文字ごとに分割されているので、使う文字を渡して先に読み込む
   const [fan, bags] = await Promise.all([loadImage('/sensu.svg'), loadImage('/randoseru.svg'),
     document.fonts.load(`40px ${HAND}`, all), document.fonts.load(`500 40px ${MARU}`, all), document.fonts.load(`700 40px ${MARU}`, all)]);
@@ -97,7 +98,8 @@ export async function makeCertificate(post, date = new Date()) {
   line(`第${post.id}通（${post.grade}）`, 985, `500 32px ${MARU}`, BERRY, 160);
   line(day, 1035, `500 32px ${MARU}`, BERRY, 160);
   ctx.textAlign = 'right';
-  line('愛すべき誤答さん', 1015, `52px ${HAND}`, INK, W - 330);
+  line(`愛すべき誤答さん　${TITLE}`, 975, `500 30px ${MARU}`, BERRY, W - 330);
+  line(ISSUER, 1030, `56px ${HAND}`, INK, W - 330);
 
   // 判子
   ctx.save();

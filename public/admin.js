@@ -1,5 +1,5 @@
 import { $, REACTIONS, api, card, el, mark } from './common.js';
-import { makeCertificate } from './certificate.js';
+import { ISSUER, TITLE, makeCertificate } from './certificate.js';
 import { exportPhoto, isEdited, setImage } from './editor.js';
 
 let tab = 0, editing = null;
@@ -18,7 +18,10 @@ function adoptMail(post) {
 採用の記念に、「愛すべき誤答 認定証」をお贈りします（添付の画像をご覧ください）。
 
 このまま使ってよければ、お返事はいりません。
-やめておく場合は、${until}までにこのメールへご返信ください。`;
+やめておく場合は、${until}までにこのメールへご返信ください。
+
+愛すべき誤答さん
+${TITLE}　${ISSUER}`;
   return `mailto:${encodeURIComponent(post.email)}?subject=${encodeURIComponent('おハガキ採用のお知らせ｜愛すべき誤答さん')}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
 }
 function waiting(post, reviewDays) {
