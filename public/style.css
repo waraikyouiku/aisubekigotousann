@@ -34,7 +34,7 @@ select,input[type=text],input[type=password]{font:inherit;min-height:48px;width:
 .from small{display:block;font-size:13px;color:var(--soft)}
 .reactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .reactions button{padding:6px 8px;font-size:14px;gap:5px;border-width:1.5px;border-color:var(--line);white-space:nowrap}
-.mark img{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em}
+.mark img{display:inline-block;width:auto;max-width:none;height:1.25em;vertical-align:-.25em}
 .reactions .mark{font-size:18px;line-height:1}
 .reactions [aria-pressed=true]{background:var(--tint);border-color:var(--rose)}
 .tag{justify-self:start;font-size:14px;font-weight:700;background:var(--tint);padding:2px 10px}
@@ -69,3 +69,4 @@ canvas.editing{touch-action:none;cursor:crosshair;outline:3px solid var(--red)}
 @media(max-width:600px){.hero .btn{width:100%}}
 .flush{padding-top:0}
 .tabs [aria-pressed=true],#crop[aria-pressed=true],#hide[aria-pressed=true]{background:var(--ink);color:#fff}
+@media(max-width:400px){.card{padding-inline:10px}.reactions{gap:6px}.reactions button{padding-inline:2px;font-size:13px;gap:3px}.reactions .mark{font-size:16px}}
