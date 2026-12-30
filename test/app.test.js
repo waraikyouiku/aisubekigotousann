@@ -89,6 +89,17 @@ test('投稿 → 承認 → 公開 → リアクション → 取り下げ', asy
   for (const p of [plain, second]) await post(`/api/admin/posts/${p.id}/approve`, {}, { cookie });
   assert.deepEqual((await adoptable()).map(x => [x.id, x.email]), [[second.id, 'oya@example.com']], 'チェックなしのアドレスは保存しない');
   assert.ok(!(await (await fetch(`${base}/api/posts`)).text()).includes('example.com'), 'アドレスは公開しない');
+  const adoption = async (target, state, headers = { cookie }) => (await post(`/api/admin/posts/${target}/adoption`, { state }, headers)).status;
+  assert.equal(await adoption(second.id, 'sent', {}), 401);
+  assert.equal(await adoption(second.id, 'toString'), 400);
+  assert.equal(await adoption(plain.id, 'sent'), 409, '採用OKでない投稿は記録できない');
+  assert.equal(await adoption(second.id, 'sent'), 200);
+  assert.equal(await adoption(second.id, 'sent'), 409, '二重に記録して期限がのびない');
+  assert.ok((await adoptable())[0].adopted_at > 0);
+  assert.equal(await adoption(second.id, 'cancel'), 200);
+  assert.equal((await adoptable())[0].adopted_at, null);
+  assert.equal(await adoption(second.id, 'declined'), 200);
+  assert.equal((await adoptable()).length, 0, '辞退したら候補から外れ、アドレスも消える');
   for (const p of [plain, second]) await fetch(`${base}/api/admin/posts/${p.id}`, { method: 'DELETE', headers: { cookie } });
 
   assert.equal((await post(`/api/posts/${id}/withdraw`, { token: 'wrong' })).status, 404);
@@ -103,7 +114,7 @@ test('以前のデータは残り、サイト掲載のみになる', async t => 
   const file = path.join(dataDir, 'gotou.db');
   createApp({ dataDir, adminPassword: 'x' }).locals.close();
   const old = new DatabaseSync(file);
-  old.exec(`ALTER TABLE posts DROP COLUMN email;
+  old.exec(`ALTER TABLE posts DROP COLUMN email; ALTER TABLE posts DROP COLUMN adopted_at;
     INSERT INTO posts (photo, tsukkomi, grade, nickname, approved, withdraw_hash, created_at) VALUES ('a.jpg', 't', '小1', 'n', 1, 'h', 1)`);
   old.close();
   for (let i = 0; i < 2; i++) createApp({ dataDir, adminPassword: 'x' }).locals.close();

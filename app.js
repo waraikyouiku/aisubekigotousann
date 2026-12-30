@@ -6,7 +6,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { mkdirSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { createDigest, REVIEW_DAYS } from './notify.js';
+import { createDigest, REPLY_DAYS, REVIEW_DAYS } from './notify.js';
 
 const ROOT = import.meta.dirname;
 export const GRADES = ['未就学', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3', '高校生', 'ひみつ'];
@@ -49,15 +49,17 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = n
       nickname TEXT NOT NULL,
       ${REACTIONS.map(r => `${r} INTEGER NOT NULL DEFAULT 0,`).join('\n      ')}
       email TEXT NOT NULL DEFAULT '', -- 採用OKの人だけ。お知らせ先を兼ねる。みんなの画面には絶対に出さない
+      adopted_at INTEGER, -- 採用メールを送った日時
       approved INTEGER NOT NULL DEFAULT 0,
       withdraw_hash TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );`);
   // あとから増えた項目。以前の投稿は「サイト掲載のみ」になる
-  if (!db.prepare('PRAGMA table_info(posts)').all().some(c => c.name === 'email'))
-    db.exec('ALTER TABLE posts ADD COLUMN email TEXT NOT NULL DEFAULT \'\'');
+  const columns = db.prepare('PRAGMA table_info(posts)').all().map(c => c.name);
+  for (const [name, type] of [['email', "TEXT NOT NULL DEFAULT ''"], ['adopted_at', 'INTEGER']])
+    if (!columns.includes(name)) db.exec(`ALTER TABLE posts ADD COLUMN ${name} ${type}`);
   const FIELDS = `id, tsukkomi, grade, nickname, ${REACTIONS.join(', ')}, created_at`;
-  const ADMIN_FIELDS = `${FIELDS}, approved, email`;
+  const ADMIN_FIELDS = `${FIELDS}, approved, email, adopted_at`;
 
   const sessions = new Map();
   const sessionOf = req => /(?:^|;\s*)sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
@@ -181,12 +183,25 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = n
       posts: db.prepare(`SELECT ${ADMIN_FIELDS} FROM posts WHERE approved = ? AND (? = 0 OR email <> '')
         ORDER BY id ${approved ? 'DESC' : 'ASC'} LIMIT 100`).all(approved, req.query.adopt === '1' ? 1 : 0),
       reviewDays: REVIEW_DAYS,
+      replyDays: REPLY_DAYS,
       pending: db.prepare('SELECT count(*) AS n FROM posts WHERE approved = 0').get().n,
     });
   });
   app.post('/api/admin/posts/:id/approve', adminOnly, (req, res) => {
     const { changes } = db.prepare('UPDATE posts SET approved = 1 WHERE id = ?').run(req.params.id);
     changes ? res.json({ ok: true }) : res.status(404).json({ error: '投稿が見つかりません。' });
+  });
+  // 採用メールの記録。sent=送った / cancel=記録を取り消す / declined=辞退（連絡先も消す）
+  const ADOPTION = {
+    sent: db.prepare("UPDATE posts SET adopted_at = $now WHERE id = $id AND approved = 1 AND email <> '' AND adopted_at IS NULL"),
+    cancel: db.prepare('UPDATE posts SET adopted_at = NULL WHERE id = $id AND adopted_at IS NOT NULL'),
+    declined: db.prepare("UPDATE posts SET adopted_at = NULL, email = '' WHERE id = $id AND email <> ''"),
+  };
+  app.post('/api/admin/posts/:id/adoption', adminOnly, (req, res) => {
+    const state = req.body?.state;
+    if (!Object.hasOwn(ADOPTION, state)) return res.status(400).json({ error: '送信内容を読み取れませんでした。' });
+    const { changes } = ADOPTION[state].run({ $id: req.params.id, ...(state === 'sent' && { $now: Date.now() }) });
+    changes ? res.json({ ok: true }) : res.status(409).json({ error: '状態が変わっているようです。画面を開き直してください。' });
   });
   // 名前の写り込みなどを塗りつぶした写真に差しかえる。元の写真は残さない
   app.put('/api/admin/posts/:id/photo', adminOnly, upload, async (req, res) => {

@@ -5,7 +5,7 @@ import { createDigest } from '../notify.js';
 
 test('お知らせは1日1回まで、必要なときだけ', async () => {
   const db = new DatabaseSync(':memory:');
-  db.exec('CREATE TABLE posts (id INTEGER PRIMARY KEY, approved INTEGER DEFAULT 0, created_at INTEGER)');
+  db.exec('CREATE TABLE posts (id INTEGER PRIMARY KEY, approved INTEGER DEFAULT 0, created_at INTEGER, adopted_at INTEGER)');
   const add = at => db.prepare('INSERT INTO posts (created_at) VALUES (?)').run(at);
   const jst = s => Date.parse(`${s}:00+09:00`);
   const mails = [];
@@ -28,4 +28,11 @@ test('お知らせは1日1回まで、必要なときだけ', async () => {
   db.exec('UPDATE posts SET approved = 1');
   assert.equal(await tick(jst('2027-04-05T08:00')), false, '全部掲載したら送らない');
   assert.equal(mails.length, 2);
+
+  // 4/5 の夜に採用メール → 期限は 4/12 → 前日の 4/11 だけ知らせる
+  db.prepare('UPDATE posts SET adopted_at = ? WHERE id = 1').run(jst('2027-04-05T23:30'));
+  const sent = [];
+  for (const d of ['06', '07', '08', '09', '10', '11', '12', '13']) if (await tick(jst(`2027-04-${d}T08:00`))) sent.push(d);
+  assert.deepEqual(sent, ['11']);
+  assert.match(mails[2].subject, /^【今日は念押しの日】採用の返事待ちが1通$/);
 });

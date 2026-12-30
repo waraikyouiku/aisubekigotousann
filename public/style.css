@@ -75,3 +75,4 @@ canvas.editing{touch-action:none;cursor:crosshair;outline:3px solid var(--red)}
 #edit,#cert{width:min(96vw,760px)}
 #edit .hagaki,#cert .hagaki{margin:0;gap:16px;box-shadow:none}
 #edit canvas{width:auto;max-width:100%;max-height:60dvh;margin:auto}
+.adoption{display:grid;gap:8px;padding:12px;background:var(--tint)}
