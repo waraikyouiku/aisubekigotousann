@@ -1,11 +1,12 @@
 import { $, REACTIONS, api, card, el, mark } from './common.js';
+import { makeCertificate } from './certificate.js';
 import { exportPhoto, isEdited, setImage } from './editor.js';
 
 let tab = 0, editing = null;
 const DAY = 24 * 60 * 60 * 1000;
 // 採用のお知らせメールの下書き。使い道は送る前に書き足してもらう
 function adoptMail(post) {
-  const until = new Date(Date.now() + 14 * DAY).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' });
+  const until = new Date(Date.now() + 7 * DAY).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' });
   const body = `ペンネーム「${post.nickname}」さん
 
 「愛すべき誤答さん」です。おハガキの採用が決まりました！
@@ -13,6 +14,8 @@ function adoptMail(post) {
 第${post.id}通「${post.tsukkomi}」
 
 使い道：【ここに、本の題名や発売時期などを書く】
+
+採用の記念に、「愛すべき誤答 認定証」をお贈りします（添付の画像をご覧ください）。
 
 このまま使ってよければ、お返事はいりません。
 やめておく場合は、${until}までにこのメールへご返信ください。`;
@@ -49,7 +52,9 @@ async function load() {
       const act = async (url, method) => { try { await api(url, { method }); await load(); } catch (e) { fail(e); } };
       const row = el('div', { className: 'row' });
       if (!post.approved) row.append(el('button', { className: 'main', textContent: '掲載する', onclick: () => act(`/api/admin/posts/${post.id}/approve`, 'POST') }));
-      if (post.approved && post.email) row.append(el('a', { className: 'btn', href: adoptMail(post), textContent: '採用メールを書く' }));
+      if (post.approved && post.email) row.append(
+        el('button', { textContent: '認定証をつくる', onclick: () => openCertificate(post) }),
+        el('a', { className: 'btn', href: adoptMail(post), textContent: '採用メールを書く' }));
       row.append(el('button', { textContent: '写真をなおす', onclick: () => openEditor(post) }));
       row.append(el('button', { textContent: '削除', onclick: () => confirm('写真ごと完全に削除します。よろしいですか？') && act(`/api/admin/posts/${post.id}`, 'DELETE') }));
       c.node.append(row);
@@ -57,6 +62,20 @@ async function load() {
     }));
   } catch (e) { fail(e); }
 }
+let certUrl = '';
+async function openCertificate(post) {
+  try {
+    const blob = await makeCertificate(post);
+    URL.revokeObjectURL(certUrl);
+    certUrl = URL.createObjectURL(blob);
+    $('certImage').src = certUrl;
+    $('certImage').alt = `${post.nickname}さんへの認定証`;
+    $('certSave').href = certUrl;
+    $('certSave').download = `愛すべき誤答-認定証-第${post.id}通.png`;
+    $('cert').showModal();
+  } catch (e) { fail(e); }
+}
+$('certClose').onclick = () => $('cert').close();
 async function openEditor(post) {
   try {
     const res = await fetch(`/photo/${post.id}?v=${Date.now()}`);
