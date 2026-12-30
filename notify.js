@@ -1,7 +1,7 @@
 // 確認待ちのお知らせ。1通ごとではなく、朝に多くても1回だけまとめて送る
 const DAY = 24 * 60 * 60 * 1000;
-export const REVIEW_DAYS = 3; // 投稿者には「2〜3日以内に確認」と案内している
-const REMIND_AFTER = 2 * DAY;
+export const REVIEW_DAYS = 2; // 投稿者には「1〜2日以内に確認」と案内している
+const REMIND_AFTER = DAY;
 const HOUR = 8; // 日本時間
 
 export function createDigest({ db, send, siteUrl }) {
@@ -26,7 +26,7 @@ export function createDigest({ db, send, siteUrl }) {
           text: [
             '「愛すべき誤答さん」からのお知らせです。', '',
             `確認待ち：${waiting.length}通（うち新着 ${fresh}通）`,
-            ...(old ? [`届いてから2日以上たったもの：${old}通`, `投稿者には「2〜3日以内に確認」とお伝えしています。`] : []),
+            ...(old ? [`届いてから1日以上たったもの：${old}通`, `投稿者には「1〜2日以内に確認」とお伝えしています。`] : []),
             ...(siteUrl ? ['', `管理画面：${siteUrl.replace(/\/+$/, '')}/admin`] : []),
           ].join('\n'),
         });

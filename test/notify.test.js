@@ -23,8 +23,7 @@ test('お知らせは1日1回まで、必要なときだけ', async () => {
   assert.match(mails[0].subject, /2通届きました/);
   assert.match(mails[0].text, /https:\/\/example\.com\/admin/);
   assert.equal(await tick(jst('2027-04-02T20:00')), false);
-  assert.equal(await tick(jst('2027-04-03T08:00')), false, '新着なし・2日未満なら送らない');
-  assert.equal(await tick(jst('2027-04-04T08:00')), true, '4/1 の投稿が2日以上待っている');
+  assert.equal(await tick(jst('2027-04-03T08:00')), true, '新着がなくても、約束の2日になる前に知らせる');
   assert.match(mails[1].subject, /そろそろ/);
   db.exec('UPDATE posts SET approved = 1');
   assert.equal(await tick(jst('2027-04-05T08:00')), false, '全部掲載したら送らない');
