@@ -47,7 +47,7 @@ $('form').onsubmit = async e => {
     const body = new FormData();
     for (const id of ['tsukkomi', 'grade', 'nickname']) body.append(id, $(id).value);
     body.append('consent', 'yes');
-    if ($('reuse').checked) body.append('reuse', 'yes');
+    for (const id of ['reuse', 'goods']) if ($(id).checked) body.append(id, 'yes');
     body.append('photo', blob, 'photo.jpg');
     const { id, token } = await api('/api/posts', { method: 'POST', body });
     $('link').textContent = `${location.origin}/withdraw#${id}.${token}`;

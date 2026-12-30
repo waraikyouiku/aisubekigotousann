@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
 import { createApp, GRADES, REACTIONS } from '../app.js';
 import { GRADES as clientGrades, REACTIONS as clientReactions } from '../public/common.js';
@@ -86,10 +87,32 @@ test('投稿 → 承認 → 公開 → リアクション → 取り下げ', asy
   const second = await (await send({ reuse: 'yes' })).json();
   await post(`/api/admin/posts/${second.id}/approve`, {}, { cookie });
   assert.deepEqual((await reusable()).map(x => x.id), [second.id]);
-  await fetch(`${base}/api/admin/posts/${second.id}`, { method: 'DELETE', headers: { cookie } });
+  const goods = async () => (await (await fetch(`${base}/api/admin/posts?approved=1&goods=1`, { headers: { cookie } })).json()).posts;
+  assert.equal((await goods()).length, 0, '講演・書籍の同意だけでは、教材・グッズの候補に出ない');
+  const third = await (await send({ goods: 'yes' })).json();
+  await post(`/api/admin/posts/${third.id}/approve`, {}, { cookie });
+  assert.deepEqual((await goods()).map(x => x.id), [third.id]);
+  assert.deepEqual((await reusable()).map(x => x.id), [second.id]);
+  assert.ok(!('goods' in (await list())[0]));
+  for (const p of [second, third]) await fetch(`${base}/api/admin/posts/${p.id}`, { method: 'DELETE', headers: { cookie } });
 
   assert.equal((await post(`/api/posts/${id}/withdraw`, { token: 'wrong' })).status, 404);
   assert.equal((await post(`/api/posts/${id}/withdraw`, { token })).status, 200);
   assert.equal((await list()).length, 0);
   assert.deepEqual(await readdir(path.join(dataDir, 'photos')), [], '写真ファイルも消える');
+});
+
+test('以前のデータは残り、新しい同意は「なし」になる', async t => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'gotou-'));
+  t.after(() => rm(dataDir, { recursive: true }));
+  const file = path.join(dataDir, 'gotou.db');
+  createApp({ dataDir, adminPassword: 'x' }).locals.close();
+  const old = new DatabaseSync(file);
+  old.exec(`ALTER TABLE posts DROP COLUMN goods;
+    INSERT INTO posts (photo, tsukkomi, grade, nickname, reuse, approved, withdraw_hash, created_at) VALUES ('a.jpg', 't', '小1', 'n', 1, 1, 'h', 1)`);
+  old.close();
+  for (let i = 0; i < 2; i++) createApp({ dataDir, adminPassword: 'x' }).locals.close();
+  const db = new DatabaseSync(file);
+  assert.deepEqual({ ...db.prepare('SELECT nickname, reuse, goods, approved FROM posts').get() }, { nickname: 'n', reuse: 1, goods: 0, approved: 1 });
+  db.close();
 });

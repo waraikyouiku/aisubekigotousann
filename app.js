@@ -53,8 +53,11 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = n
       withdraw_hash TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );`);
+  // あとから増えた項目。以前の投稿は「同意なし」になる
+  if (!db.prepare('PRAGMA table_info(posts)').all().some(c => c.name === 'goods'))
+    db.exec('ALTER TABLE posts ADD COLUMN goods INTEGER NOT NULL DEFAULT 0'); // 教材・動画・グッズで使ってよいか
   const FIELDS = `id, tsukkomi, grade, nickname, ${REACTIONS.join(', ')}, created_at`;
-  const ADMIN_FIELDS = `${FIELDS}, approved, reuse`;
+  const ADMIN_FIELDS = `${FIELDS}, approved, reuse, goods`;
 
   const sessions = new Map();
   const sessionOf = req => /(?:^|;\s*)sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
@@ -126,8 +129,8 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = n
     if (!photo) return bad(UNREADABLE);
     const token = randomBytes(18).toString('base64url');
     const { lastInsertRowid } = db.prepare(`INSERT INTO posts
-      (photo, tsukkomi, grade, nickname, reuse, withdraw_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(photo, tsukkomi, b.grade, nickname, b.reuse === 'yes' ? 1 : 0, hash(token).toString('hex'), Date.now());
+      (photo, tsukkomi, grade, nickname, reuse, goods, withdraw_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(photo, tsukkomi, b.grade, nickname, b.reuse === 'yes' ? 1 : 0, b.goods === 'yes' ? 1 : 0, hash(token).toString('hex'), Date.now());
     res.status(201).json({ id: Number(lastInsertRowid), token });
   });
 
@@ -173,8 +176,8 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = n
   app.get('/api/admin/posts', adminOnly, (req, res) => {
     const approved = req.query.approved === '1' ? 1 : 0;
     res.set('Cache-Control', 'no-store').json({
-      posts: db.prepare(`SELECT ${ADMIN_FIELDS} FROM posts WHERE approved = ? AND reuse >= ?
-        ORDER BY id ${approved ? 'DESC' : 'ASC'} LIMIT 100`).all(approved, req.query.reuse === '1' ? 1 : 0),
+      posts: db.prepare(`SELECT ${ADMIN_FIELDS} FROM posts WHERE approved = ? AND reuse >= ? AND goods >= ?
+        ORDER BY id ${approved ? 'DESC' : 'ASC'} LIMIT 100`).all(approved, req.query.reuse === '1' ? 1 : 0, req.query.goods === '1' ? 1 : 0),
       reviewDays: REVIEW_DAYS,
       pending: db.prepare('SELECT count(*) AS n FROM posts WHERE approved = 0').get().n,
     });

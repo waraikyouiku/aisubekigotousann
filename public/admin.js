@@ -8,7 +8,7 @@ function waiting(post, reviewDays) {
   return el('p', { className: left <= 1 ? 'error' : 'hint',
     textContent: left > 0 ? `掲載のめやすまで、あと${left}日` : `掲載のめやす（${reviewDays}日）を過ぎています` });
 }
-const QUERY = ['approved=0', 'approved=1', 'approved=1&reuse=1'];
+const QUERY = ['approved=0', 'approved=1', 'approved=1&reuse=1', 'approved=1&goods=1'];
 const fail = e => {
   if (e.status === 401) { $('panel').hidden = true; $('login').hidden = false; }
   $('error').textContent = e.message;
@@ -22,13 +22,15 @@ async function load() {
     $('login').hidden = true;
     $('panel').hidden = false;
     $('tab0').textContent = `確認待ち（${pending}）`;
-    for (const t of [0, 1, 2]) $(`tab${t}`).setAttribute('aria-pressed', t === tab);
+    for (const t of [0, 1, 2, 3]) $(`tab${t}`).setAttribute('aria-pressed', t === tab);
     $('none').hidden = posts.length > 0;
     $('wall').replaceChildren(...posts.map(post => {
       const c = card(post);
       c.photo.firstChild.src += `&v=${Date.now()}`; // なおした直後に古い写真が出ないように
       if (!post.approved) c.node.append(waiting(post, reviewDays));
-      c.node.append(el('p', { className: post.reuse ? 'tag' : 'hint', textContent: post.reuse ? '講演・書籍OK' : 'サイト掲載のみ' }));
+      const tags = [post.reuse && '講演・書籍OK', post.goods && '教材・グッズOK'].filter(Boolean);
+      c.node.append(tags.length ? el('div', { className: 'row' }, ...tags.map(t => el('span', { className: 'tag', textContent: t })))
+        : el('p', { className: 'hint', textContent: 'サイト掲載のみ' }));
       if (post.approved) c.node.append(el('p', { className: 'hint' }, ...REACTIONS.flatMap(([k, m, l]) => [mark(m), `${l} ${post[k]}　`])));
       c.photo.onclick = () => open(`/photo/${post.id}`, '_blank', 'noopener');
       const act = async (url, method) => { try { await api(url, { method }); await load(); } catch (e) { fail(e); } };
@@ -66,7 +68,7 @@ $('save').onclick = async () => {
   } catch (e) { $('editError').textContent = e.message; }
   $('save').disabled = false;
 };
-for (const t of [0, 1, 2]) $(`tab${t}`).onclick = () => { tab = t; load(); };
+for (const t of [0, 1, 2, 3]) $(`tab${t}`).onclick = () => { tab = t; load(); };
 $('login').onsubmit = async e => {
   e.preventDefault();
   try {
