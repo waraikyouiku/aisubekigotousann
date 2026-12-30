@@ -6,11 +6,13 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { mkdirSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createDigest, REVIEW_DAYS } from './notify.js';
 
 const ROOT = import.meta.dirname;
 export const GRADES = ['未就学', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3', '高校生', 'ひみつ'];
 export const REACTIONS = ['itoshii', 'eeyan', 'omoroi', 'uchimo'];
 const LIMITS = { tsukkomi: 60, nickname: 20 };
+const UNREADABLE = 'この写真は読み込めませんでした。JPEGかPNGでお試しください。';
 const PAGE = 24;
 const SESSION_MS = 12 * 60 * 60 * 1000;
 
@@ -33,7 +35,7 @@ function limiter(max, windowMs) {
   };
 }
 
-export function createApp({ dataDir, adminPassword, trustProxy = 0 }) {
+export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = null, siteUrl = '' }) {
   if (!adminPassword) throw new Error('adminPassword is required');
   const photoDir = path.resolve(dataDir, 'photos');
   mkdirSync(photoDir, { recursive: true });
@@ -60,9 +62,26 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0 }) {
   const adminOnly = (req, res, next) =>
     isAdmin(req) ? next() : res.status(401).json({ error: 'ログインしてください。' });
 
+  const removePhoto = async photo => {
+    for (const name of [photo, `s-${photo}`]) await rm(path.join(photoDir, name), { force: true });
+  };
   async function removePost(post) {
     db.prepare('DELETE FROM posts WHERE id = ?').run(post.id);
-    for (const name of [post.photo, `s-${post.photo}`]) await rm(path.join(photoDir, name), { force: true });
+    await removePhoto(post.photo);
+  }
+  // 作り直して保存することで、位置情報などのメタデータは残らない。読めない画像なら null
+  async function savePhoto(buffer) {
+    let jpeg, small;
+    try {
+      jpeg = await sharp(buffer, { limitInputPixels: 50_000_000 }).rotate()
+        .resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
+        .flatten({ background: '#fff' }).jpeg({ quality: 88 }).toBuffer();
+      small = await sharp(jpeg).resize(800, 800, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer();
+    } catch { return null; }
+    const photo = `${randomUUID()}.jpg`;
+    await writeFile(path.join(photoDir, photo), jpeg);
+    await writeFile(path.join(photoDir, `s-${photo}`), small);
+    return photo;
   }
 
   const app = express();
@@ -103,20 +122,9 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0 }) {
     if (!GRADES.includes(b.grade)) return bad('学年を選んでください。');
     if (b.consent !== 'yes') return bad('公開についての確認にチェックを入れてください。');
 
-    let jpeg, small;
-    try {
-      // 作り直して保存することで、位置情報などのメタデータは残らない
-      jpeg = await sharp(req.file.buffer, { limitInputPixels: 50_000_000 }).rotate()
-        .resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
-        .flatten({ background: '#fff' }).jpeg({ quality: 88 }).toBuffer();
-      small = await sharp(jpeg).resize(800, 800, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer();
-    } catch {
-      return bad('この写真は読み込めませんでした。JPEGかPNGでお試しください。');
-    }
-    const photo = `${randomUUID()}.jpg`;
+    const photo = await savePhoto(req.file.buffer);
+    if (!photo) return bad(UNREADABLE);
     const token = randomBytes(18).toString('base64url');
-    await writeFile(path.join(photoDir, photo), jpeg);
-    await writeFile(path.join(photoDir, `s-${photo}`), small);
     const { lastInsertRowid } = db.prepare(`INSERT INTO posts
       (photo, tsukkomi, grade, nickname, reuse, withdraw_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
       .run(photo, tsukkomi, b.grade, nickname, b.reuse === 'yes' ? 1 : 0, hash(token).toString('hex'), Date.now());
@@ -167,12 +175,26 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0 }) {
     res.set('Cache-Control', 'no-store').json({
       posts: db.prepare(`SELECT ${ADMIN_FIELDS} FROM posts WHERE approved = ? AND reuse >= ?
         ORDER BY id ${approved ? 'DESC' : 'ASC'} LIMIT 100`).all(approved, req.query.reuse === '1' ? 1 : 0),
+      reviewDays: REVIEW_DAYS,
       pending: db.prepare('SELECT count(*) AS n FROM posts WHERE approved = 0').get().n,
     });
   });
   app.post('/api/admin/posts/:id/approve', adminOnly, (req, res) => {
     const { changes } = db.prepare('UPDATE posts SET approved = 1 WHERE id = ?').run(req.params.id);
     changes ? res.json({ ok: true }) : res.status(404).json({ error: '投稿が見つかりません。' });
+  });
+  // 名前の写り込みなどを塗りつぶした写真に差しかえる。元の写真は残さない
+  app.put('/api/admin/posts/:id/photo', adminOnly, upload, async (req, res) => {
+    const photo = req.file && await savePhoto(req.file.buffer);
+    if (!photo) return res.status(400).json({ error: UNREADABLE });
+    const post = db.prepare('SELECT photo FROM posts WHERE id = ?').get(req.params.id);
+    if (!post) {
+      await removePhoto(photo);
+      return res.status(404).json({ error: '投稿が見つかりません。取り下げられたかもしれません。' });
+    }
+    db.prepare('UPDATE posts SET photo = ? WHERE id = ?').run(photo, req.params.id);
+    await removePhoto(post.photo);
+    res.json({ ok: true });
   });
   app.delete('/api/admin/posts/:id', adminOnly, async (req, res) => {
     const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
@@ -192,6 +214,7 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0 }) {
     if (status >= 500) console.error(err);
     res.status(status).json({ error: status >= 500 ? 'サーバーでエラーが起きました。' : '送信内容を読み取れませんでした。' });
   });
+  app.locals.digest = sendMail && createDigest({ db, send: sendMail, siteUrl });
   app.locals.close = () => db.close();
   return app;
 }

@@ -29,5 +29,20 @@
     <div class="wall" id="wall"></div>
   </section>
 </div></main>
+<dialog id="edit" aria-labelledby="editTitle">
+  <div class="hagaki">
+    <h2 id="editTitle">写真をなおす</h2>
+    <canvas id="canvas" role="img" aria-label="なおす写真"></canvas>
+    <p class="hint" id="editHint" aria-live="polite">名前・学校名・先生の名前を塗りつぶすか、誤答のところだけに切り抜いてください。</p>
+    <div class="row">
+      <button type="button" id="hide" aria-pressed="false">名前をかくす</button>
+      <button type="button" id="crop" aria-pressed="false">誤答だけ切り抜く</button>
+      <button type="button" id="undo" disabled>ひとつ戻す</button>
+    </div>
+    <p class="hint">保存すると元の写真は消え、この写真に置きかわります。</p>
+    <p class="error" id="editError" role="alert"></p>
+    <div class="row"><button type="button" class="main" id="save">この写真で保存</button><button type="button" id="cancel">やめる</button></div>
+  </div>
+</dialog>
 </body>
 </html>

@@ -59,6 +59,20 @@ test('投稿 → 承認 → 公開 → リアクション → 取り下げ', asy
   const thumb = Buffer.from(await (await fetch(`${base}/photo/${id}?size=s`)).arrayBuffer());
   assert.equal((await sharp(thumb).metadata()).width, 800);
 
+  const swap = (target, headers, photo) => {
+    const f = new FormData();
+    f.append('photo', new Blob([photo]), 'a.jpg');
+    return fetch(`${base}/api/admin/posts/${target}/photo`, { method: 'PUT', body: f, headers });
+  };
+  const black = await sharp({ create: { width: 500, height: 300, channels: 3, background: 'black' } }).png().toBuffer();
+  assert.equal((await swap(id, {}, black)).status, 401);
+  assert.equal((await swap(id, { cookie }, Buffer.from('x'))).status, 400);
+  assert.equal((await swap(999, { cookie }, black)).status, 404);
+  assert.equal((await swap(id, { cookie }, black)).status, 200);
+  const swapped = Buffer.from(await (await fetch(`${base}/photo/${id}`)).arrayBuffer());
+  assert.equal((await sharp(swapped).metadata()).width, 500);
+  assert.equal((await readdir(path.join(dataDir, 'photos'))).length, 2, '元の写真は残らない');
+
   const url = `/api/posts/${id}/reactions/`;
   for (const r of REACTIONS) assert.equal((await (await post(url + r)).json()).count, 1);
   assert.equal((await post(url + 'approved')).status, 404, '決めた種類以外は受けつけない');
