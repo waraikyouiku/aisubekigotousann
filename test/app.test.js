@@ -81,20 +81,15 @@ test('投稿 → 承認 → 公開 → リアクション → 取り下げ', asy
   const [after] = await list();
   assert.deepEqual(REACTIONS.map(r => after[r]), [1, 0, 1, 1]);
 
-  const reusable = async () => (await (await fetch(`${base}/api/admin/posts?approved=1&reuse=1`, { headers: { cookie } })).json()).posts;
-  assert.equal((await reusable()).length, 0, '同意なしは講演・書籍の候補に出ない');
-  assert.ok(!('reuse' in after));
-  const second = await (await send({ reuse: 'yes' })).json();
-  await post(`/api/admin/posts/${second.id}/approve`, {}, { cookie });
-  assert.deepEqual((await reusable()).map(x => x.id), [second.id]);
-  const goods = async () => (await (await fetch(`${base}/api/admin/posts?approved=1&goods=1`, { headers: { cookie } })).json()).posts;
-  assert.equal((await goods()).length, 0, '講演・書籍の同意だけでは、教材・グッズの候補に出ない');
-  const third = await (await send({ goods: 'yes' })).json();
-  await post(`/api/admin/posts/${third.id}/approve`, {}, { cookie });
-  assert.deepEqual((await goods()).map(x => x.id), [third.id]);
-  assert.deepEqual((await reusable()).map(x => x.id), [second.id]);
-  assert.ok(!('goods' in (await list())[0]));
-  for (const p of [second, third]) await fetch(`${base}/api/admin/posts/${p.id}`, { method: 'DELETE', headers: { cookie } });
+  const adoptable = async () => (await (await fetch(`${base}/api/admin/posts?approved=1&adopt=1`, { headers: { cookie } })).json()).posts;
+  assert.equal((await adoptable()).length, 0, '同意なしは採用候補に出ない');
+  for (const email of ['', 'abc', 'a b@example.com']) assert.equal((await send({ adopt: 'yes', email })).status, 400);
+  const plain = await (await send({ email: 'unchecked@example.com' })).json();
+  const second = await (await send({ adopt: 'yes', email: 'oya@example.com' })).json();
+  for (const p of [plain, second]) await post(`/api/admin/posts/${p.id}/approve`, {}, { cookie });
+  assert.deepEqual((await adoptable()).map(x => [x.id, x.email]), [[second.id, 'oya@example.com']], 'チェックなしのアドレスは保存しない');
+  assert.ok(!(await (await fetch(`${base}/api/posts`)).text()).includes('example.com'), 'アドレスは公開しない');
+  for (const p of [plain, second]) await fetch(`${base}/api/admin/posts/${p.id}`, { method: 'DELETE', headers: { cookie } });
 
   assert.equal((await post(`/api/posts/${id}/withdraw`, { token: 'wrong' })).status, 404);
   assert.equal((await post(`/api/posts/${id}/withdraw`, { token })).status, 200);
@@ -102,17 +97,17 @@ test('投稿 → 承認 → 公開 → リアクション → 取り下げ', asy
   assert.deepEqual(await readdir(path.join(dataDir, 'photos')), [], '写真ファイルも消える');
 });
 
-test('以前のデータは残り、新しい同意は「なし」になる', async t => {
+test('以前のデータは残り、サイト掲載のみになる', async t => {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'gotou-'));
   t.after(() => rm(dataDir, { recursive: true }));
   const file = path.join(dataDir, 'gotou.db');
   createApp({ dataDir, adminPassword: 'x' }).locals.close();
   const old = new DatabaseSync(file);
-  old.exec(`ALTER TABLE posts DROP COLUMN goods;
-    INSERT INTO posts (photo, tsukkomi, grade, nickname, reuse, approved, withdraw_hash, created_at) VALUES ('a.jpg', 't', '小1', 'n', 1, 1, 'h', 1)`);
+  old.exec(`ALTER TABLE posts DROP COLUMN email;
+    INSERT INTO posts (photo, tsukkomi, grade, nickname, approved, withdraw_hash, created_at) VALUES ('a.jpg', 't', '小1', 'n', 1, 'h', 1)`);
   old.close();
   for (let i = 0; i < 2; i++) createApp({ dataDir, adminPassword: 'x' }).locals.close();
   const db = new DatabaseSync(file);
-  assert.deepEqual({ ...db.prepare('SELECT nickname, reuse, goods, approved FROM posts').get() }, { nickname: 'n', reuse: 1, goods: 0, approved: 1 });
+  assert.deepEqual({ ...db.prepare('SELECT nickname, email, approved FROM posts').get() }, { nickname: 'n', email: '', approved: 1 });
   db.close();
 });

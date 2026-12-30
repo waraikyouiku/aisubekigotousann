@@ -3,12 +3,27 @@ import { exportPhoto, isEdited, setImage } from './editor.js';
 
 let tab = 0, editing = null;
 const DAY = 24 * 60 * 60 * 1000;
+// 採用のお知らせメールの下書き。使い道は送る前に書き足してもらう
+function adoptMail(post) {
+  const until = new Date(Date.now() + 14 * DAY).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' });
+  const body = `ペンネーム「${post.nickname}」さん
+
+「愛すべき誤答さん」です。おハガキの採用が決まりました！
+
+第${post.id}通「${post.tsukkomi}」
+
+使い道：【ここに、本の題名や発売時期などを書く】
+
+このまま使ってよければ、お返事はいりません。
+やめておく場合は、${until}までにこのメールへご返信ください。`;
+  return `mailto:${encodeURIComponent(post.email)}?subject=${encodeURIComponent('おハガキ採用のお知らせ｜愛すべき誤答さん')}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+}
 function waiting(post, reviewDays) {
   const left = Math.ceil(reviewDays - (Date.now() - post.created_at) / DAY);
   return el('p', { className: left <= 1 ? 'error' : 'hint',
     textContent: left > 0 ? `掲載のめやすまで、あと${left}日` : `掲載のめやす（${reviewDays}日）を過ぎています` });
 }
-const QUERY = ['approved=0', 'approved=1', 'approved=1&reuse=1', 'approved=1&goods=1'];
+const QUERY = ['approved=0', 'approved=1', 'approved=1&adopt=1'];
 const fail = e => {
   if (e.status === 401) { $('panel').hidden = true; $('login').hidden = false; }
   $('error').textContent = e.message;
@@ -22,20 +37,19 @@ async function load() {
     $('login').hidden = true;
     $('panel').hidden = false;
     $('tab0').textContent = `確認待ち（${pending}）`;
-    for (const t of [0, 1, 2, 3]) $(`tab${t}`).setAttribute('aria-pressed', t === tab);
+    for (const t of [0, 1, 2]) $(`tab${t}`).setAttribute('aria-pressed', t === tab);
     $('none').hidden = posts.length > 0;
     $('wall').replaceChildren(...posts.map(post => {
       const c = card(post);
       c.photo.firstChild.src += `&v=${Date.now()}`; // なおした直後に古い写真が出ないように
       if (!post.approved) c.node.append(waiting(post, reviewDays));
-      const tags = [post.reuse && '講演・書籍OK', post.goods && '教材・グッズOK'].filter(Boolean);
-      c.node.append(tags.length ? el('div', { className: 'row' }, ...tags.map(t => el('span', { className: 'tag', textContent: t })))
-        : el('p', { className: 'hint', textContent: 'サイト掲載のみ' }));
+      c.node.append(el('p', { className: post.email ? 'tag' : 'hint', textContent: post.email ? '採用OK' : 'サイト掲載のみ' }));
       if (post.approved) c.node.append(el('p', { className: 'hint' }, ...REACTIONS.flatMap(([k, m, l]) => [mark(m), `${l} ${post[k]}　`])));
       c.photo.onclick = () => open(`/photo/${post.id}`, '_blank', 'noopener');
       const act = async (url, method) => { try { await api(url, { method }); await load(); } catch (e) { fail(e); } };
       const row = el('div', { className: 'row' });
       if (!post.approved) row.append(el('button', { className: 'main', textContent: '掲載する', onclick: () => act(`/api/admin/posts/${post.id}/approve`, 'POST') }));
+      if (post.approved && post.email) row.append(el('a', { className: 'btn', href: adoptMail(post), textContent: '採用メールを書く' }));
       row.append(el('button', { textContent: '写真をなおす', onclick: () => openEditor(post) }));
       row.append(el('button', { textContent: '削除', onclick: () => confirm('写真ごと完全に削除します。よろしいですか？') && act(`/api/admin/posts/${post.id}`, 'DELETE') }));
       c.node.append(row);
@@ -68,7 +82,7 @@ $('save').onclick = async () => {
   } catch (e) { $('editError').textContent = e.message; }
   $('save').disabled = false;
 };
-for (const t of [0, 1, 2, 3]) $(`tab${t}`).onclick = () => { tab = t; load(); };
+for (const t of [0, 1, 2]) $(`tab${t}`).onclick = () => { tab = t; load(); };
 $('login').onsubmit = async e => {
   e.preventDefault();
   try {

@@ -26,6 +26,9 @@ $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'
 $('drop').ondragleave = () => $('drop').classList.remove('over');
 $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); pick(e.dataTransfer.files[0]); };
 
+const showAdopt = () => { $('adoptMore').hidden = !$('adopt').checked; };
+$('adopt').onchange = showAdopt;
+showAdopt(); // 「戻る」で入力が復元されたとき用
 $('omakase').onclick = () => {
   const rest = NAMES.filter(n => n !== $('nickname').value);
   $('nickname').value = rest[Math.floor(Math.random() * rest.length)];
@@ -38,6 +41,7 @@ $('form').onsubmit = async e => {
   if (!$('tsukkomi').value.trim()) return stop('tsukkomi', '愛あるツッコミをひとことお願いします。');
   if (!$('grade').value) return stop('grade', '学年をえらんでください。');
   if (!$('nickname').value.trim()) return stop('nickname', 'ペンネームを書いてください。「おまかせ」もあります。');
+  if ($('adopt').checked && !($('email').value.trim() && $('email').checkValidity())) return stop('email', '採用のお知らせ先のメールアドレスをたしかめてください。');
   if (!$('consent').checked) return stop('consent', '公開についての確認にチェックを入れてください。');
   $('error').textContent = '';
   $('send').disabled = true;
@@ -47,7 +51,7 @@ $('form').onsubmit = async e => {
     const body = new FormData();
     for (const id of ['tsukkomi', 'grade', 'nickname']) body.append(id, $(id).value);
     body.append('consent', 'yes');
-    for (const id of ['reuse', 'goods']) if ($(id).checked) body.append(id, 'yes');
+    if ($('adopt').checked) { body.append('adopt', 'yes'); body.append('email', $('email').value); }
     body.append('photo', blob, 'photo.jpg');
     const { id, token } = await api('/api/posts', { method: 'POST', body });
     $('link').textContent = `${location.origin}/withdraw#${id}.${token}`;

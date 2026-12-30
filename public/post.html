@@ -58,9 +58,14 @@
         <span class="hint">20文字まで。本名はナシで、はがき職人になりきってどうぞ。</span>
       </div>
       <label class="check"><input type="checkbox" id="consent"><span>わが子（または本人の了解をもらった子）の答案で、名前や学校名は写っていません。サイトで公開されることに、子どもも私もOKです。</span></label>
-      <label class="check"><input type="checkbox" id="reuse"><span><b>講演会や書籍でも紹介OK（任意）</b><br>写真・ツッコミ・学年・ペンネームを、「愛すべき誤答さん」の講演会・ワークショップや、書籍（電子書籍を含む）で使うことに、子どもも私も同意します。チェックなしでも投稿できます。</span></label>
-      <label class="check"><input type="checkbox" id="goods"><span><b>教材・動画・グッズでも紹介OK（任意）</b><br>同じ内容を、「愛すべき誤答さん」の教材・動画・グッズで使うことに、子どもも私も同意します。有料で販売することや、学校やほかの講師が教材として使うことがあります。チェックなしでも投稿できます。</span></label>
-      <p class="hint">あとから取り下げた場合、それ以降の講演や、新しく作る本・教材・動画・グッズには使いません。すでに印刷・配信・販売したものからは消せません。</p>
+      <div class="field">
+        <label class="check"><input type="checkbox" id="adopt" aria-controls="adoptMore"><span><b>採用されたい！（任意）</b><br>本・教材・動画・グッズ・講演などに使ってOK！ 採用された方には、ちょっとした記念品を贈ります（何通採用されても、おひとり1つ）。</span></label>
+        <div class="field" id="adoptMore" hidden>
+          <label for="email">お知らせ先のメールアドレス</label>
+          <input type="email" id="email" maxlength="254" autocomplete="email" placeholder="name@example.com">
+          <p class="hint">採用が決まったら、何に使うかをメールでお知らせします（有料の商品のこともあります）。<b>2週間以内に「やめておきます」のお返事がなければ、そのまま使わせてもらいます。</b>アドレスは公開せず、採用の連絡と記念品のご案内だけに使います。</p>
+        </div>
+      </div>
       <p class="error" id="error" role="alert"></p>
       <button class="main" id="send">投函する</button>
     </div>
@@ -71,7 +76,7 @@
     <p>管理人が、だいたい1〜2日以内に確認して、みんなの広場に掲載します。楽しみにお待ちください。</p>
     <div class="field">
       <span class="label">取り下げ用リンク</span>
-      <p>あとで消したくなったときに使います。この画面でしか表示されないので、保存しておいてください。</p>
+      <p>あとで消したくなったときに使います。写真もメールアドレスも一緒に消えます。この画面でしか表示されないので、保存しておいてください。</p>
       <div class="link" id="link"></div>
       <div class="row"><button type="button" id="copy">リンクをコピー</button></div>
     </div>

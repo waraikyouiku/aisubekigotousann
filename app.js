@@ -48,16 +48,16 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = n
       grade TEXT NOT NULL,
       nickname TEXT NOT NULL,
       ${REACTIONS.map(r => `${r} INTEGER NOT NULL DEFAULT 0,`).join('\n      ')}
-      reuse INTEGER NOT NULL DEFAULT 0, -- 講演会・書籍で使ってよいか
+      email TEXT NOT NULL DEFAULT '', -- 採用OKの人だけ。お知らせ先を兼ねる。みんなの画面には絶対に出さない
       approved INTEGER NOT NULL DEFAULT 0,
       withdraw_hash TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );`);
-  // あとから増えた項目。以前の投稿は「同意なし」になる
-  if (!db.prepare('PRAGMA table_info(posts)').all().some(c => c.name === 'goods'))
-    db.exec('ALTER TABLE posts ADD COLUMN goods INTEGER NOT NULL DEFAULT 0'); // 教材・動画・グッズで使ってよいか
+  // あとから増えた項目。以前の投稿は「サイト掲載のみ」になる
+  if (!db.prepare('PRAGMA table_info(posts)').all().some(c => c.name === 'email'))
+    db.exec('ALTER TABLE posts ADD COLUMN email TEXT NOT NULL DEFAULT \'\'');
   const FIELDS = `id, tsukkomi, grade, nickname, ${REACTIONS.join(', ')}, created_at`;
-  const ADMIN_FIELDS = `${FIELDS}, approved, reuse, goods`;
+  const ADMIN_FIELDS = `${FIELDS}, approved, email`;
 
   const sessions = new Map();
   const sessionOf = req => /(?:^|;\s*)sid=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
@@ -119,18 +119,20 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = n
     const b = req.body ?? {};
     const tsukkomi = clean(b.tsukkomi), nickname = clean(b.nickname);
     const bad = error => res.status(400).json({ error });
+    const email = b.adopt === 'yes' ? clean(b.email) : '';
     if (!req.file) return bad('答案の写真を選んでください。');
     if (!tsukkomi || length(tsukkomi) > LIMITS.tsukkomi) return bad(`ツッコミは1〜${LIMITS.tsukkomi}文字で書いてください。`);
     if (!nickname || length(nickname) > LIMITS.nickname) return bad(`ペンネームは1〜${LIMITS.nickname}文字で書いてください。`);
     if (!GRADES.includes(b.grade)) return bad('学年を選んでください。');
     if (b.consent !== 'yes') return bad('公開についての確認にチェックを入れてください。');
 
+    if (b.adopt === 'yes' && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return bad('メールアドレスをたしかめてください。');
     const photo = await savePhoto(req.file.buffer);
     if (!photo) return bad(UNREADABLE);
     const token = randomBytes(18).toString('base64url');
     const { lastInsertRowid } = db.prepare(`INSERT INTO posts
-      (photo, tsukkomi, grade, nickname, reuse, goods, withdraw_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(photo, tsukkomi, b.grade, nickname, b.reuse === 'yes' ? 1 : 0, b.goods === 'yes' ? 1 : 0, hash(token).toString('hex'), Date.now());
+      (photo, tsukkomi, grade, nickname, email, withdraw_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .run(photo, tsukkomi, b.grade, nickname, email, hash(token).toString('hex'), Date.now());
     res.status(201).json({ id: Number(lastInsertRowid), token });
   });
 
@@ -176,8 +178,8 @@ export function createApp({ dataDir, adminPassword, trustProxy = 0, sendMail = n
   app.get('/api/admin/posts', adminOnly, (req, res) => {
     const approved = req.query.approved === '1' ? 1 : 0;
     res.set('Cache-Control', 'no-store').json({
-      posts: db.prepare(`SELECT ${ADMIN_FIELDS} FROM posts WHERE approved = ? AND reuse >= ? AND goods >= ?
-        ORDER BY id ${approved ? 'DESC' : 'ASC'} LIMIT 100`).all(approved, req.query.reuse === '1' ? 1 : 0, req.query.goods === '1' ? 1 : 0),
+      posts: db.prepare(`SELECT ${ADMIN_FIELDS} FROM posts WHERE approved = ? AND (? = 0 OR email <> '')
+        ORDER BY id ${approved ? 'DESC' : 'ASC'} LIMIT 100`).all(approved, req.query.adopt === '1' ? 1 : 0),
       reviewDays: REVIEW_DAYS,
       pending: db.prepare('SELECT count(*) AS n FROM posts WHERE approved = 0').get().n,
     });
