@@ -1,7 +1,7 @@
 export const GRADES = ['未就学', '小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3', '高校生', 'ひみつ'];
 export const REACTIONS = [
   ['itoshii', '/heart.svg', '愛おしい'], ['eeyan', '/sensu.svg', 'ええやん'],
-  ['omoroi', '/zabuton.svg', '面白い'], ['uchimo', '/randoseru.svg', 'うちもうちも'],
+  ['omoroi', '/zabuton.svg', '面白い'], ['uchimo', '/randoseru.svg', 'うちの子も'],
 ];
 export const $ = id => document.getElementById(id);
 export function el(tag, props = {}, ...children) {
